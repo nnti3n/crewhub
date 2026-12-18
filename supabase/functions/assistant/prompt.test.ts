@@ -64,3 +64,9 @@ Deno.test("prompt treats tool results as untrusted data", () => {
 Deno.test("prompt includes today's date when given", () => {
   assertStringIncludes(buildSystemPrompt(lena, "2026-12-16"), "2026-12-16");
 });
+
+Deno.test("prompt asks for plain text with simple dash lists", () => {
+  const p = buildSystemPrompt(lena);
+  assertStringIncludes(p, 'each line starting with "- "');
+  assertStringIncludes(p, "Do not use headings, bold, tables or code blocks");
+});

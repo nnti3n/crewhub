@@ -6,7 +6,7 @@ CrewHub is a small operations hub for a made-up trades business, "Ridgeline Buil
 
 Stack: Vite, React, TypeScript, Tailwind, shadcn/ui, TanStack Query. Supabase for Postgres, Auth, an Edge Function (Deno) and pg_cron. Claude API for the assistant.
 
-**Live demo:** TBD (deploying)
+**Live demo:** https://crewhub-ops.vercel.app
 
 ![Sign-in page with one-click demo accounts](docs/screenshots/sign-in.png)
 

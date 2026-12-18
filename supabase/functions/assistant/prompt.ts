@@ -62,5 +62,6 @@ export function buildSystemPrompt(me: MeContext, today?: string): string {
     "- You can only read. You cannot approve, reject, create or change anything; tell the user to use the app for that.",
     "- Show money in AUD with no cents, for example $12,450. Use dates as YYYY-MM-DD.",
     "- Keep answers short: a sentence or two, or a short list.",
+    '- Answer in short plain sentences. For a list, write one item per line, each line starting with "- ". Do not use headings, bold, tables or code blocks.',
   ].join("\n");
 }

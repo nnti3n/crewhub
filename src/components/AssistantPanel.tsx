@@ -1,6 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { SparklesIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -56,6 +62,46 @@ function ToolsUsed({ tools }: { tools: ToolUse[] }) {
   )
 }
 
+/** Splits `**bold**` runs into <strong>; everything else stays text. */
+function inline(text: string): ReactNode[] {
+  return text
+    .split(/\*\*(.+?)\*\*/g)
+    .map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))
+}
+
+/**
+ * Tiny, safe renderer for assistant answers: "- " / "* " lines become list items, **text**
+ * becomes bold, everything else is plain text. React elements only, never raw HTML.
+ */
+export function AnswerText({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let items: string[] = []
+  const flush = () => {
+    if (items.length === 0) return
+    const list = items
+    blocks.push(
+      <ul key={blocks.length} className="list-disc space-y-1 pl-5">
+        {list.map((item, i) => (
+          <li key={i}>{inline(item)}</li>
+        ))}
+      </ul>,
+    )
+    items = []
+  }
+  for (const line of text.split('\n')) {
+    const m = /^\s*[-*] (.*)$/.exec(line)
+    if (m) {
+      items.push(m[1])
+      continue
+    }
+    flush()
+    if (line.trim() === '') continue
+    blocks.push(<p key={blocks.length}>{inline(line)}</p>)
+  }
+  flush()
+  return <div className="space-y-2 break-words">{blocks}</div>
+}
+
 function TurnView({ turn }: { turn: Turn }) {
   return (
     <li className="space-y-2">
@@ -67,8 +113,7 @@ function TurnView({ turn }: { turn: Turn }) {
       )}
       {turn.state === 'answer' && (
         <div className="rounded-lg border px-3 py-2">
-          {/* Plain text only: the answer is model output and must never be parsed as HTML. */}
-          <p className="break-words whitespace-pre-wrap">{turn.answer}</p>
+          <AnswerText text={turn.answer} />
           <ToolsUsed tools={turn.toolsUsed} />
         </div>
       )}

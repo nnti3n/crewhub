@@ -111,12 +111,35 @@ describe('AssistantPanel', () => {
     await ask(user, 'Which jobs are over budget?')
 
     const text = await screen.findByText(/Two jobs/)
-    expect(text.textContent).toBe(
-      '<img src=x onerror=alert(1)> Two jobs\nSecond line',
-    )
-    expect(text).toHaveClass('whitespace-pre-wrap')
+    expect(text.textContent).toBe('<img src=x onerror=alert(1)> Two jobs')
+    expect(screen.getByText('Second line')).toBeInTheDocument()
     expect(dialog.querySelector('img')).toBeNull()
     expect(document.querySelector('img')).toBeNull()
+  })
+
+  it('renders bold and "- " lines as strong text and list items', async () => {
+    h.invoke.mockResolvedValue(
+      answer({
+        answer:
+          'Two jobs are over budget:\n\n- **Pool surrounds** (active): $12,765\n* **Retaining wall** costs more',
+        toolsUsed: [],
+      }),
+    )
+    const { user } = setup(liam)
+    const dialog = await open(user)
+    await ask(user, 'Which jobs are over budget?')
+
+    const items = await screen.findAllByRole('listitem')
+    const answerItems = items.filter(
+      (li) => !li.querySelector('li') && li.querySelector('strong'),
+    )
+    expect(answerItems).toHaveLength(2)
+    expect(answerItems[0].querySelector('strong')?.textContent).toBe(
+      'Pool surrounds',
+    )
+    expect(answerItems[0].textContent).toBe('Pool surrounds (active): $12,765')
+    expect(answerItems[1].textContent).toBe('Retaining wall costs more')
+    expect(dialog.textContent).not.toContain('**')
   })
 
   it('shows which tools ran and their row counts', async () => {
