@@ -1,0 +1,23 @@
+.superpowers/
+node_modules/
+.env
+.env.local
+supabase/functions/.env
+
+# Vite defaults
+logs
+*.log
+pnpm-debug.log*
+dist/
+dist-ssr/
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/

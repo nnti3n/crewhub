@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@1.21.0",
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2.120.0",
+    "@std/assert": "jsr:@std/assert@1.0.19"
+  }
+}

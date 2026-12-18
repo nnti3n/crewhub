@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          cache: pnpm
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+      # The Supabase CLI is a dev dependency, so CI runs the same version as local dev.
+      # Only the database, auth, REST and the gateway are needed by the tests.
+      - name: Start local Supabase
+        run: pnpm supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      # Local stack URL and anon key (well-known local values, not secrets).
+      - name: Export Supabase env
+        run: |
+          pnpm --silent supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          api_url=$(sed -n 's/^API_URL="\(.*\)"$/\1/p' "$RUNNER_TEMP/supabase.env")
+          anon_key=$(sed -n 's/^ANON_KEY="\(.*\)"$/\1/p' "$RUNNER_TEMP/supabase.env")
+          test -n "$api_url" && test -n "$anon_key"
+          {
+            echo "VITE_SUPABASE_URL=$api_url"
+            echo "VITE_SUPABASE_ANON_KEY=$anon_key"
+            echo "SUPABASE_URL=$api_url"
+            echo "SUPABASE_ANON_KEY=$anon_key"
+          } >> "$GITHUB_ENV"
+
+      - run: pnpm db:test
+
+      # Unit tests plus the tool-layer integration tests against the local stack.
+      # REQUIRE_SUPABASE=1 makes a down stack fail the run instead of skipping.
+      - run: pnpm test:functions
+        env:
+          REQUIRE_SUPABASE: '1'
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Fresh seed data so the smoke test's job counts hold.
+      - run: pnpm db:reset
+
+      - name: Playwright smoke (desktop and phone)
+        run: pnpm e2e --project desktop --project phone
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
